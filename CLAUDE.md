@@ -142,10 +142,11 @@ These phrases were agreed for this app:
 - "show all things in capture": Every open Capture request in the same order, each with number, status and title.
 - "show all agreed things in capture": Every agreed Capture request, lowest number first, each with number, status and title.
 
-No recipe was drafted, so they don't reach it yet. The recipe's piece "all" is a word, and the example phrases can't show which word it is, so the pattern has to be written by hand.
-
-If the app can answer them with one method after all, write
-`workflows/workflow-capture-next-recipe.yaml` by hand, list it in `manifest.yaml` and
-label the manifest `puddlerouter-recipe`. Readiness then checks it.
+Three recipes answer them, all calling `run`:
+`workflows/workflow-capture-next-recipe.yaml` (the next N),
+`-recipe-all.yaml` and `-recipe-agreed.yaml`. They are separate because the
+recipe engine fails a recipe whose declared piece the phrase doesn't fill.
+Their template is the result's `text`, because the engine cuts `each` lines at
+20.
 
 <!-- END puddleworks-factory app section -->

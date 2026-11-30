@@ -76,6 +76,7 @@ const QUERY = 'modelName == "capture" && isLatest && specName == "request"';
 const TIMEOUT_MS = 8000;
 
 const realSwamp: Swamp = async (args) => {
+  // swamp-quality-ignore deno-command: reading Capture with the swamp CLI is how this app works; arguments are passed as an array, never through a shell
   const out = await new Deno.Command("swamp", {
     args,
     stdin: "null",
