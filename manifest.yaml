@@ -12,3 +12,9 @@ models:
   - capture_next.ts
 workflows:
   - workflow-capture-next.yaml
+  - workflow-capture-next-recipe.yaml
+  - workflow-capture-next-recipe-all.yaml
+  - workflow-capture-next-recipe-agreed.yaml
+labels:
+  - puddlerouter-recipe
+  - effects-read

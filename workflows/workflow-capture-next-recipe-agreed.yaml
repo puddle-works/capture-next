@@ -1,0 +1,22 @@
+id: 8b569d8f-9854-4fc3-bdf0-14490e627d47
+name: "@puddleworks/capture-next-recipe-agreed"
+description: >-
+  Show every agreed Capture request. The puddlerouterRecipe tag is the recipe puddlerouter reads: the
+  phrasing it matches (a regex that must match the whole turn), the data to show
+  and how. It calls the same method as this workflow's one step.
+version: 1
+tags:
+  maxReruns: "3"
+  maxWallClock: "1m"
+  puddlerouterRecipe: '{"id":"capture-next-agreed","extension":"@puddleworks/capture-next","pattern":"^show all agreed things in capture(?: ?[?.!]+)?$","dataName":"result","inputs":{},"each":{"path":"items","line":"#{number} {status} {title}"},"template":"{text}","empty":"Nothing is waiting in Capture.","source":{"url":"http://127.0.0.1:3002/requests/e52c6148-5eda-4f91-b656-62e9cd7cfc62","version":2}}'
+jobs:
+  - name: main
+    steps:
+      - name: run
+        task:
+          type: model_method
+          modelIdOrName: capture-next-model
+          methodName: run
+          inputs:
+            all: all
+            status: agreed
