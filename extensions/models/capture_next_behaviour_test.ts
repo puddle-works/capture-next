@@ -9,7 +9,13 @@ import {
   assertStringIncludes,
 } from "jsr:@std/assert@1.0.19";
 import { stub } from "jsr:@std/testing@1.0.21/mock";
-import { behaviour, model, type Result, run, type Swamp } from "./capture_next.ts";
+import {
+  behaviour,
+  model,
+  type Result,
+  run,
+  type Swamp,
+} from "./capture_next.ts";
 
 const SETTINGS = { captureRepoDir: "/capture" };
 const DEFAULTS = { count: 5, all: "", status: "" };
@@ -87,12 +93,20 @@ Deno.test("AC1: the first 5 open requests, furthest along, lowest first", async 
 });
 
 Deno.test("AC2: a count of 3 gives 3", async () => {
-  const items = await run({ ...DEFAULTS, count: 3 }, SETTINGS, fake(MIXED).swamp);
+  const items = await run(
+    { ...DEFAULTS, count: 3 },
+    SETTINGS,
+    fake(MIXED).swamp,
+  );
   assertEquals(numbers(items), [3, 8, 7]);
 });
 
 Deno.test("AC3: building, released and closed requests never appear", async () => {
-  const items = await run({ ...DEFAULTS, all: "all" }, SETTINGS, fake(MIXED).swamp);
+  const items = await run(
+    { ...DEFAULTS, all: "all" },
+    SETTINGS,
+    fake(MIXED).swamp,
+  );
   assertEquals(numbers(items), [3, 8, 7, 2, 5, 9]);
 });
 
@@ -189,7 +203,10 @@ Deno.test("bad arguments are refused before anything is read", async () => {
     [{ ...DEFAULTS, count: 0 }, "count must be from 1 to 20"],
     [{ ...DEFAULTS, count: 21 }, "count must be from 1 to 20"],
     [{ ...DEFAULTS, all: "everything" }, "all must be empty or the word all"],
-    [{ ...DEFAULTS, status: "draft" }, "status must be empty or the word agreed"],
+    [
+      { ...DEFAULTS, status: "draft" },
+      "status must be empty or the word agreed",
+    ],
   ];
   for (const [args, message] of bad) {
     const { swamp, calls } = fake(MIXED);
@@ -210,9 +227,17 @@ Deno.test("a failed or unreadable query is an error", async () => {
     { code: 1, stdout: "", stderr: "not a swamp repository" },
     { code: 0, stdout: "not json", stderr: "" },
     { code: 0, stdout: "{}", stderr: "" },
-    { code: 0, stdout: '{"results":[{"status":"agreed","title":"x"}]}', stderr: "" },
+    {
+      code: 0,
+      stdout: '{"results":[{"status":"agreed","title":"x"}]}',
+      stderr: "",
+    },
     { code: 0, stdout: '{"results":[{"number":1,"title":"x"}]}', stderr: "" },
-    { code: 0, stdout: '{"results":[{"number":1,"status":"agreed"}]}', stderr: "" },
+    {
+      code: 0,
+      stdout: '{"results":[{"number":1,"status":"agreed"}]}',
+      stderr: "",
+    },
   ];
   for (const answer of answers) {
     await assertRejects(
@@ -255,10 +280,18 @@ async function recipe(file: string) {
 Deno.test("each agreed phrase reaches exactly one recipe, with its inputs", async () => {
   const recipes = await Promise.all(RECIPES.map(recipe));
   const cases: Array<[string, Record<string, string>, string[]]> = [
-    ["show the next 5 things in capture", { count: "${{ inputs.count }}" }, ["5"]],
-    ["show the next 3 things in capture?", { count: "${{ inputs.count }}" }, ["3"]],
+    ["show the next 5 things in capture", { count: "${{ inputs.count }}" }, [
+      "5",
+    ]],
+    ["show the next 3 things in capture?", { count: "${{ inputs.count }}" }, [
+      "3",
+    ]],
     ["show all things in capture", { all: "all" }, []],
-    ["show all agreed things in capture.", { all: "all", status: "agreed" }, []],
+    [
+      "show all agreed things in capture.",
+      { all: "all", status: "agreed" },
+      [],
+    ],
   ];
   for (const [phrase, inputs, captures] of cases) {
     const found = recipes.flatMap((r) => {
