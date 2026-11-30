@@ -77,3 +77,75 @@ It holds one puddle: one extension with one bounded purpose.
 
 [adr]: https://github.com/puddle-works/puddleworks-apps/blob/main/docs/adr/ADR-004-one-repo-per-puddle.md
 [ui]: https://github.com/puddle-works/puddleworks-capture/blob/main/docs/adr/ADR-006-preact-on-the-server.md
+
+<!-- BEGIN puddleworks-factory app section -->
+# capture-next
+
+Recipe wanted: show the next 5 things in capture. Built by puddleworks-factory from the app spec `capture-next`;
+the specification below was agreed before it was handed over.
+
+Spec: [where it was agreed](http://127.0.0.1:3002/requests/e52c6148-5eda-4f91-b656-62e9cd7cfc62), version 2, hash `1d0bf7b346d7d7ac0a2f279626da214e9f086f08e1a7a399b689d1d82f8eb303`.
+
+## Bounded purpose
+
+Answer which open Capture requests are next, furthest along first, or list all open or all agreed ones, read-only and without calling a model.
+
+## Inputs (the run form)
+
+- `count` (integer, `5`) — How many of the next requests to show, from 1 to 20; ignored when all is set.
+- `all` (string, empty) — The word all to list every matching request with no limit; empty to show count of them.
+- `status` (string, empty) — The word agreed to list only agreed requests; empty for every open status.
+
+## Settings (set once per model instance)
+
+- `captureRepoDir` — Path of the swamp repo that runs Capture.
+
+## Output
+
+One line per request: #number status title, ordered agreed, ready_for_agreement, discussing, draft, then lowest number first; or Nothing is waiting in Capture.
+
+## Out of scope
+
+- Changing any request
+- Priorities or owners other than status (Capture has no priority field)
+- Totals by status (see #146)
+
+Anything on this list, or anything beyond the purpose above, needs a new
+spec. Do not add it here, and do not add permissions or secrets the
+settings above do not name.
+
+## Finishing the draft
+
+1. Replace the `run` stub in `extensions/models/capture_next.ts` with the
+   real behaviour. Keep the argument names: the workflow and the run form
+   depend on them.
+2. Give `ResultSchema.items` the shape of the output above, and add tests for
+   the behaviour to `extensions/models/capture_next_test.ts`. Leave the
+   generated tests as they are: they stub `run`, so they keep passing. Tests
+   of the behaviour call `run` directly with working settings.
+3. If the tests need permissions (`--allow-read`, `--allow-net`, …), add the
+   same flags to the "Test it" command in `README.md` and to the test commands
+   in `.github/workflows/ci.yml`, and, if the repo has a `Makefile`, to its
+   `test` target.
+4. `deno check` and `deno test` must pass before review.
+
+A web UI is Preact rendered on the server, written with `h()` in `.ts`,
+because the swamp registry rejects `.tsx`. The Factory's viewer works this
+way.
+
+## Recipe
+
+These phrases were agreed for this app:
+
+- "show the next 5 things in capture": The 5 open Capture requests furthest along (agreed, then ready for agreement, then discussing, then draft; lowest number first within each), each with number, status and title.
+- "show the next 3 things in capture": The same, 3 of them.
+- "show all things in capture": Every open Capture request in the same order, each with number, status and title.
+- "show all agreed things in capture": Every agreed Capture request, lowest number first, each with number, status and title.
+
+No recipe was drafted, so they don't reach it yet. The recipe's piece "all" is a word, and the example phrases can't show which word it is, so the pattern has to be written by hand.
+
+If the app can answer them with one method after all, write
+`workflows/workflow-capture-next-recipe.yaml` by hand, list it in `manifest.yaml` and
+label the manifest `puddlerouter-recipe`. Readiness then checks it.
+
+<!-- END puddleworks-factory app section -->

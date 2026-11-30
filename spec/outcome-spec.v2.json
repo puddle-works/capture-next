@@ -1,0 +1,129 @@
+{
+  "format": "puddleworks.dev/outcome-spec/v1",
+  "request": {
+    "id": "e52c6148-5eda-4f91-b656-62e9cd7cfc62",
+    "title": "Recipe wanted: show the next 5 things in capture",
+    "initialDescription": "show the next 5 things in capture\n\npuddlerouter routed this turn deterministic, but no built-in recipe or\nallowlisted extension could answer it.\nSearched for: next things capture\nFound: @puddleworks/capture, @puddleworks/capture-client, @webframp/network\nLogged by puddlerouter (puddlerouter:9eaf97c6f0b5e5ae).",
+    "currentProcess": "",
+    "requestedPhrase": "show the next 5 things in capture",
+    "url": "http://127.0.0.1:3002/requests/e52c6148-5eda-4f91-b656-62e9cd7cfc62"
+  },
+  "specification": {
+    "version": 2,
+    "problemStatement": "I asked puddlerouter \"show the next 5 things in capture\" and it had no recipe for it. To see what to pick up next in Capture, I query the requests and sort them by hand.",
+    "desiredOutcome": "A recipe that answers \"show the next 5 things in capture\" (and any count from 1 to 20) with the open Capture requests that are next to work on, by number, status and title, without calling a model, and also lists every open request, or every agreed one, when asked. Next means furthest along first: agreed, then ready_for_agreement, then discussing, then draft; oldest first within a status.",
+    "scope": {
+      "in": [
+        "Every open request in the desk's Capture (agreed, ready_for_agreement, discussing, draft), whoever is on it; building ones are already in hand and are left out",
+        "Ordering: agreed, then ready_for_agreement, then discussing, then draft; within a status, by number, lowest first",
+        "A count from 1 to 20 taken from a \"next\" phrase, 5 when none is given",
+        "All open requests, with no limit",
+        "All agreed requests, with no limit",
+        "Each line: number, status and title"
+      ],
+      "out": [
+        "Changing any request",
+        "Priorities or owners other than status (Capture has no priority field)",
+        "Totals by status (see #146)"
+      ]
+    },
+    "constraints": [
+      "Read-only on Capture",
+      "Answered without calling any model"
+    ],
+    "assumptions": [
+      "Capture is installed in the desk",
+      "Furthest along first is what next means; the outcome owner can revise the order"
+    ],
+    "acceptanceCriteria": [
+      {
+        "id": "AC1",
+        "text": "Asked \"show the next 5 things in capture\", it answers the first 5 open requests in the stated order, each as number, status and title"
+      },
+      {
+        "id": "AC2",
+        "text": "Asked \"show the next 3 things in capture\", it answers 3"
+      },
+      {
+        "id": "AC3",
+        "text": "Building, released and closed requests never appear"
+      },
+      {
+        "id": "AC4",
+        "text": "When there are no open requests, the answer is \"Nothing is waiting in Capture.\""
+      },
+      {
+        "id": "AC5",
+        "text": "No request changes version during a run"
+      },
+      {
+        "id": "AC6",
+        "text": "Asked \"show all things in capture\", it answers every open request in the stated order, with no limit"
+      },
+      {
+        "id": "AC7",
+        "text": "Asked \"show all agreed things in capture\", it answers every agreed request, lowest number first, with no limit, and no request in another status"
+      }
+    ],
+    "recipe": {
+      "examples": [
+        {
+          "phrase": "show the next 5 things in capture",
+          "answer": "The 5 open Capture requests furthest along (agreed, then ready for agreement, then discussing, then draft; lowest number first within each), each with number, status and title."
+        },
+        {
+          "phrase": "show the next 3 things in capture",
+          "answer": "The same, 3 of them."
+        },
+        {
+          "phrase": "show all things in capture",
+          "answer": "Every open Capture request in the same order, each with number, status and title."
+        },
+        {
+          "phrase": "show all agreed things in capture",
+          "answer": "Every agreed Capture request, lowest number first, each with number, status and title."
+        }
+      ],
+      "pieces": [
+        {
+          "name": "count",
+          "shape": "int"
+        },
+        {
+          "name": "all",
+          "shape": "word"
+        },
+        {
+          "name": "status",
+          "shape": "word"
+        }
+      ],
+      "whenEmpty": "Nothing is waiting in Capture.",
+      "candidateExtensions": [
+        "@puddleworks/capture"
+      ]
+    },
+    "effects": {
+      "kind": "read",
+      "changes": []
+    },
+    "changeSummary": "The outcome owner also needs to list all open requests and all agreed requests."
+  },
+  "agreement": {
+    "agreedBy": {
+      "name": "Mark Ellens",
+      "email": ""
+    },
+    "agreedAt": "2026-11-30T17:41:42.454Z",
+    "specHash": "1d0bf7b346d7d7ac0a2f279626da214e9f086f08e1a7a399b689d1d82f8eb303"
+  },
+  "participants": [
+    {
+      "role": "outcome_owner",
+      "name": "Mark Ellens",
+      "email": ""
+    }
+  ],
+  "openQuestions": [],
+  "exportedAt": "2026-11-30T17:41:42.454Z"
+}

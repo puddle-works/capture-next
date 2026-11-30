@@ -1,0 +1,90 @@
+{
+  "apiVersion": "puddleworks.dev/app-spec/v1",
+  "kind": "AppSpec",
+  "name": "capture-next",
+  "title": "Recipe wanted: show the next 5 things in capture",
+  "specification": {
+    "purpose": "Answer which open Capture requests are next, furthest along first, or list all open or all agreed ones, read-only and without calling a model.",
+    "inputs": [
+      {
+        "name": "count",
+        "type": "integer",
+        "required": false,
+        "default": 5,
+        "description": "How many of the next requests to show, from 1 to 20; ignored when all is set."
+      },
+      {
+        "name": "all",
+        "type": "string",
+        "required": false,
+        "default": "",
+        "description": "The word all to list every matching request with no limit; empty to show count of them."
+      },
+      {
+        "name": "status",
+        "type": "string",
+        "required": false,
+        "default": "",
+        "description": "The word agreed to list only agreed requests; empty for every open status."
+      }
+    ],
+    "output": "One line per request: #number status title, ordered agreed, ready_for_agreement, discussing, draft, then lowest number first; or Nothing is waiting in Capture.",
+    "outOfScope": [
+      "Changing any request",
+      "Priorities or owners other than status (Capture has no priority field)",
+      "Totals by status (see #146)"
+    ],
+    "settings": [
+      {
+        "name": "captureRepoDir",
+        "sensitive": false,
+        "description": "Path of the swamp repo that runs Capture."
+      }
+    ],
+    "recipe": {
+      "examples": [
+        {
+          "phrase": "show the next 5 things in capture",
+          "answer": "The 5 open Capture requests furthest along (agreed, then ready for agreement, then discussing, then draft; lowest number first within each), each with number, status and title."
+        },
+        {
+          "phrase": "show the next 3 things in capture",
+          "answer": "The same, 3 of them."
+        },
+        {
+          "phrase": "show all things in capture",
+          "answer": "Every open Capture request in the same order, each with number, status and title."
+        },
+        {
+          "phrase": "show all agreed things in capture",
+          "answer": "Every agreed Capture request, lowest number first, each with number, status and title."
+        }
+      ],
+      "pieces": [
+        {
+          "name": "count",
+          "shape": "int"
+        },
+        {
+          "name": "all",
+          "shape": "word"
+        },
+        {
+          "name": "status",
+          "shape": "word"
+        }
+      ],
+      "whenEmpty": "Nothing is waiting in Capture."
+    },
+    "recordedBy": "Mark Ellens",
+    "recordedAt": "2026-11-30T17:41:42.454Z"
+  },
+  "delivery": {
+    "method": "packaged_script"
+  },
+  "source": {
+    "url": "http://127.0.0.1:3002/requests/e52c6148-5eda-4f91-b656-62e9cd7cfc62",
+    "version": 2,
+    "specHash": "1d0bf7b346d7d7ac0a2f279626da214e9f086f08e1a7a399b689d1d82f8eb303"
+  }
+}

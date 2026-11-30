@@ -1,0 +1,45 @@
+id: 4d886116-5139-471c-9caf-c24e48a30f40
+name: "@puddleworks/capture-next"
+description: "Answer which open Capture requests are next, furthest along first, or list all open or all agreed ones, read-only and without calling a model."
+version: 1
+tags:
+  puddle: "true"
+  maxReruns: "5"
+  maxWallClock: "30m"
+
+inputs:
+  type: object
+  properties:
+    count:
+      type: integer
+      description: "How many of the next requests to show, from 1 to 20; ignored when all is set."
+      default: 5
+    all:
+      type: string
+      description: "The word all to list every matching request with no limit; empty to show count of them."
+      default: ""
+    status:
+      type: string
+      description: "The word agreed to list only agreed requests; empty for every open status."
+      default: ""
+  required: []
+
+jobs:
+  - name: main
+    description: "Run capture-next once with the user's inputs."
+    dependsOn: []
+    weight: 0
+    steps:
+      - name: run
+        description: "One line per request: #number status title, ordered agreed, ready_for_agreement, discussing, draft, then lowest number first; or Nothing is waiting in Capture."
+        dependsOn: []
+        weight: 0
+        allowFailure: false
+        task:
+          type: model_method
+          modelIdOrName: capture-next-model
+          methodName: run
+          inputs:
+            count: ${{ inputs.count }}
+            all: ${{ inputs.all }}
+            status: ${{ inputs.status }}
