@@ -1,0 +1,61 @@
+{
+  "criteria": [
+    {
+      "id": "AC1",
+      "tests": [
+        "AC1: the first 5 open requests, furthest along, lowest first",
+        "AC1: the answer is one line per request",
+        "AC1: a request Capture has not numbered yet is shown, not an error",
+        "each agreed phrase reaches exactly one recipe, with its inputs"
+      ]
+    },
+    {
+      "id": "AC2",
+      "tests": [
+        "AC2: a count of 3 gives 3",
+        "a count of 1 and of 20 are allowed",
+        "each agreed phrase reaches exactly one recipe, with its inputs"
+      ]
+    },
+    {
+      "id": "AC3",
+      "tests": [
+        "AC3: building, released and closed requests never appear"
+      ]
+    },
+    {
+      "id": "AC4",
+      "tests": [
+        "AC4: with nothing open the answer says so",
+        "AC4: a Capture with no requests yet is empty too",
+        "every recipe shows the whole text and the agreed empty answer"
+      ]
+    },
+    {
+      "id": "AC5",
+      "tests": [
+        "AC5: the only command is a read-only data query"
+      ],
+      "manual": {
+        "check": "Builder-run end to end on 2026-12-22 with swamp 20261222.022510.0-sha.113923f9: a throwaway swamp repo with a model named capture holding 8 Capture-shaped request records (every status, one updated to a second version, one with no number). capture-next's real run, with the real swamp CLI, answered the default, count 3, all, and all agreed cases correctly and refused a folder that is not a swamp repo. Every stored request record and its content were byte-identical before and after.",
+        "by": "builder (T-01a28dff); the independent reviewer should repeat it",
+        "passed": true
+      }
+    },
+    {
+      "id": "AC6",
+      "tests": [
+        "AC6: all lists every open request in order, with no limit",
+        "AC6: all ignores the count, even one out of range",
+        "each agreed phrase reaches exactly one recipe, with its inputs"
+      ]
+    },
+    {
+      "id": "AC7",
+      "tests": [
+        "AC7: all agreed lists only agreed, lowest first, with no limit",
+        "each agreed phrase reaches exactly one recipe, with its inputs"
+      ]
+    }
+  ]
+}

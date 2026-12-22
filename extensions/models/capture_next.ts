@@ -218,7 +218,7 @@ interface MethodContext {
 /** The `@puddleworks/capture-next` model: one `run` method that writes one result. */
 export const model = {
   type: "@puddleworks/capture-next",
-  version: "2026.11.30.1",
+  version: "2026.12.22.1",
   globalArguments: GlobalArgsSchema,
   resources: {
     result: {
