@@ -1,0 +1,82 @@
+{
+  "extension": "@puddleworks/capture-next",
+  "version": "2026.12.22.1",
+  "reviewedAt": "2026-12-22T10:40:48Z",
+  "dimensions": [
+    {
+      "id": "credentials-secrets",
+      "verdict": "pass",
+      "note": "No secrets or credentials: the only setting is captureRepoDir, a path. It needs no new credentials; swamp reads Capture's repo with the user's existing sign-in. Errors carry at most 300 characters of swamp's stderr and no values from settings."
+    },
+    {
+      "id": "logging-quality",
+      "verdict": "pass",
+      "note": "run writes no logs. Each run stores its inputs, items, answer text and ranAt as the result resource, which is enough to see what was asked and answered. Nothing sensitive could be logged."
+    },
+    {
+      "id": "error-handling",
+      "verdict": "pass",
+      "note": "A failed query, non-JSON output, a missing results array and records with wrong-typed number/status/title all throw a Capture-named error (test 'a failed or unreadable query is an error', 6 cases). An empty result is checked with behavior get, so an empty Capture says 'Nothing is waiting in Capture.' and a folder with no Capture is an error; both confirmed end to end against real swamp (scratch repos, swamp 20261222.022510.0-sha.113923f9)."
+    },
+    {
+      "id": "testing-completeness",
+      "verdict": "pass",
+      "note": "27/27 tests pass (deno 2.9.7, CI command) plus 2/2 .claude tests. Every test name in spec/acceptance.json exists and passes; AC1-AC7 each have at least one real test. The two tests added for the unnumbered-request fix and the shared deadline both FAIL on aeac347 (run with --no-check) and pass on 7c2e769. AC5 repeated independently end to end: a fresh scratch swamp repo with a model named capture holding 10 Capture-shaped request records (every open status plus building, released and withdrawn; one at a second version; one with number null; one with no number key). capture-next's real run with the real swamp CLI answered default, count 3, all and all agreed correctly, and the recipe workflow ran; every file under the desk's .swamp/data (42) and then the whole desk tree (71 files) was byte-identical before and after. Minor gaps, not findings: the deadline test checks the two commands share one AbortSignal but not its 8 s value (TIMEOUT_MS = 8000, read in code); recipe rendering by @puddleworks/recipes itself is not exercised here."
+    },
+    {
+      "id": "idempotency-resilience",
+      "verdict": "pass",
+      "note": "Read-only and deterministic for a given Capture state; reruns write a new version of the same result resource and change nothing else. Ordering ties within a status are resolved by number then createdAt."
+    },
+    {
+      "id": "api-contracts",
+      "verdict": "pass",
+      "note": "Reads Capture's stored request records (number, status, title, createdAt) via swamp data query, a documented stopgap until Capture's v1 list contract (ADR 0001, Capture #92). Recipes use template '{text}', so the model's own answer, including '(no number yet)', is what is shown; each.line '#{number} ...' would print '#null' for an unnumbered request only if a renderer used each lines instead of text. The @puddleworks/recipes renderer is in a private repo I did not read; merged-cleanup's recipe test harness renders template over attrs, under which '{text}' wins. Recorded as an observation, not a finding."
+    },
+    {
+      "id": "resource-management",
+      "verdict": "pass",
+      "note": "One AbortSignal.timeout(8000) is shared by the query and the empty-Capture check, so both together stop inside the router's 10 s; Deno.Command takes the signal, so the child is killed on timeout. stdin is null; arguments are an array, never a shell. A real run against the scratch desk took 1.7 s."
+    },
+    {
+      "id": "published-surface-hygiene",
+      "verdict": "pass",
+      "note": "Package: one model, four workflows, README, LICENSE, labels effects-read and puddlerouter-recipe, visibility public matching CI. zod pinned npm:zod@4.6.7. CI publish pinned to puddle-tooling b805d2c07150ba384c977e72d0ebd4d683e0faf9 with tooling-ref the same SHA, swamp v20261222.022510.0-sha.113923f9 and swamp-sha256 d278ca1fbbdcda822f5f93041488627b45be345b58f460530158df6be81ace90 (matches that release's checksums.txt); .swamp.yaml names 20261222.022510.0. Accepted quality warning: deno-command at capture_next.ts:85 (swamp CLI read, array args). puddle.mk still pipes the publish script into sh for make publish: a known separate puddle-tooling item, noted and not graded."
+    },
+    {
+      "id": "schema-strictness",
+      "verdict": "pass",
+      "note": "RecordSchema requires string status and title and an integer-or-null number; wrong types are refused. RunArgs count/all/status are plain types in the schema but checked in run() before anything is read (count 1-20 unless all; all empty or 'all'; status empty or 'agreed'), tested. ItemSchema.status is the four open statuses; number nullable as ADR 0002 says."
+    },
+    {
+      "id": "lifetime-gc",
+      "verdict": "pass",
+      "note": "Single result resource, lifetime infinite, garbageCollection 20: bounded history of answers."
+    },
+    {
+      "id": "crud-completeness",
+      "verdict": "na",
+      "note": "Read-only reporting model with one run method; no resource lifecycle to complete."
+    },
+    {
+      "id": "preflight-checks",
+      "verdict": "pass",
+      "note": "Arguments are validated before any command runs (test 'bad arguments are refused before anything is read' asserts no calls). A folder that is not a swamp repo fails with swamp's own message, confirmed end to end."
+    },
+    {
+      "id": "instance-names",
+      "verdict": "pass",
+      "note": "Writes one fixed resource named result; recipes and workflow target capture-next-model as the README says."
+    },
+    {
+      "id": "data-access",
+      "verdict": "pass",
+      "note": "The read path is read-only: the only commands are swamp data query (--select content) and, when empty, swamp behavior get; no Capture method runs (AC5 unit test asserts the exact single command; end-to-end byte-identical check above). Reads all requests regardless of sharing, acceptable for the desk owner's own Capture as ADR 0001 records."
+    },
+    {
+      "id": "version-upgrades",
+      "verdict": "na",
+      "note": "First publish: the registry has no published version (currentPublished null), so no upgrade chain is needed. Model and manifest both say 2026.12.22.1."
+    }
+  ]
+}
