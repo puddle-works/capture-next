@@ -3,7 +3,7 @@
  *
  * Answer which open Capture requests are next, furthest along first, or list all open or all agreed ones, read-only and without calling a model.
  *
- * Output: One line per request: #number status title, ordered agreed, ready_for_agreement, discussing, draft, then lowest number first; or Nothing is waiting in Capture.
+ * Output: One line per request: #number status title, ordered agreed, ready_for_agreement, discussing, draft, then lowest number first (a request Capture has not numbered yet comes after the numbered ones, oldest first); or Nothing is waiting in Capture.
  *
  * Out of scope:
  * - Changing any request
@@ -12,7 +12,7 @@
  *
  * @module
  */
-import { z } from "npm:zod@4";
+import { z } from "npm:zod@4.6.7";
 
 /** Settings fixed once per model instance by the builder, not the person running it. */
 export const GlobalArgsSchema = z.object({
@@ -40,7 +40,8 @@ export type RunArgs = z.infer<typeof RunArgsSchema>;
 
 /** One request in the answer. */
 export const ItemSchema = z.object({
-  number: z.number().int(),
+  /** Null for a request Capture has not given a number yet. */
+  number: z.number().int().nullable(),
   status: z.enum(["agreed", "ready_for_agreement", "discussing", "draft"]),
   title: z.string(),
 });
@@ -59,9 +60,10 @@ export const ResultSchema = z.object({
 /** One run's result, as written to the result resource. */
 export type Result = z.infer<typeof ResultSchema>;
 
-/** Runs one swamp command, given its arguments. */
+/** Runs one swamp command, given its arguments, stopping when `signal` aborts. */
 export type Swamp = (
   args: string[],
+  signal?: AbortSignal,
 ) => Promise<{ code: number; stdout: string; stderr: string }>;
 
 /** Open statuses, furthest along first: the order of the answer. */
@@ -72,17 +74,20 @@ const EMPTY = "Nothing is waiting in Capture.";
 
 const QUERY = 'modelName == "capture" && isLatest && specName == "request"';
 
-/** The router gives a recipe 10 s, so a command that hangs stops before that. */
+/**
+ * The router gives a recipe 10 s, so the whole run, both commands together,
+ * stops before that.
+ */
 const TIMEOUT_MS = 8000;
 
-const realSwamp: Swamp = async (args) => {
+const realSwamp: Swamp = async (args, signal) => {
   // swamp-quality-ignore deno-command: reading Capture with the swamp CLI is how this app works; arguments are passed as an array, never through a shell
   const out = await new Deno.Command("swamp", {
     args,
     stdin: "null",
     stdout: "piped",
     stderr: "piped",
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal,
   }).output();
   const decode = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
   return {
@@ -92,10 +97,15 @@ const realSwamp: Swamp = async (args) => {
   };
 };
 
+/**
+ * A request as Capture stores it. Requests saved before Capture numbered them,
+ * and imported ones, have no number until Capture next numbers them.
+ */
 const RecordSchema = z.object({
-  number: z.number().int(),
+  number: z.number().int().nullable().default(null),
   status: z.string(),
   title: z.string(),
+  createdAt: z.string().default(""),
 });
 
 function check({ count, all, status }: RunArgs): void {
@@ -112,6 +122,7 @@ function check({ count, all, status }: RunArgs): void {
 
 /** Every request Capture holds, read without writing anything to it. */
 async function requests(dir: string, swamp: Swamp) {
+  const deadline = AbortSignal.timeout(TIMEOUT_MS);
   const read = await swamp([
     "data",
     "query",
@@ -121,7 +132,7 @@ async function requests(dir: string, swamp: Swamp) {
     "--select",
     "content",
     "--json",
-  ]);
+  ], deadline);
   if (read.code !== 0) {
     throw new Error(
       `Could not read Capture in ${dir}: ${read.stderr.slice(0, 300)}`,
@@ -143,7 +154,7 @@ async function requests(dir: string, swamp: Swamp) {
       "--repo-dir",
       dir,
       "--json",
-    ]);
+    ], deadline);
     if (found.code !== 0) throw new Error(`There is no Capture in ${dir}`);
   }
   return records;
@@ -165,23 +176,31 @@ export async function run(
 ): Promise<Item[]> {
   check(args);
   const wanted: readonly string[] = args.status ? [args.status] : OPEN;
-  const items = (await requests(settings.captureRepoDir, swamp))
+  const records = (await requests(settings.captureRepoDir, swamp))
     .filter((r) => wanted.includes(r.status))
-    .map((r) => ({
-      number: r.number,
-      status: r.status as Item["status"],
-      title: oneLine(r.title),
-    }))
     .sort((a, b) =>
-      OPEN.indexOf(a.status) - OPEN.indexOf(b.status) || a.number - b.number
+      OPEN.indexOf(a.status as Item["status"]) -
+        OPEN.indexOf(b.status as Item["status"]) ||
+      // Numbered first, lowest first; then unnumbered, oldest first, which is
+      // the order Capture will number them in.
+      (a.number ?? Infinity) - (b.number ?? Infinity) ||
+      a.createdAt.localeCompare(b.createdAt)
     );
+  const items = records.map((r) => ({
+    number: r.number,
+    status: r.status as Item["status"],
+    title: oneLine(r.title),
+  }));
   return args.all ? items : items.slice(0, args.count);
 }
 
 /** One line per request, or the empty answer. */
 function answer(items: Item[]): string {
-  return items.map((i) => `#${i.number} ${i.status} ${i.title}`).join("\n") ||
-    EMPTY;
+  return items.map((i) =>
+    `${
+      i.number === null ? "(no number yet)" : `#${i.number}`
+    } ${i.status} ${i.title}`
+  ).join("\n") || EMPTY;
 }
 
 /** What the run method calls. Tests swap `run` here to check the wiring without the real behaviour. */

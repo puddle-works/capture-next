@@ -78,7 +78,7 @@ const many = [
   ...Array.from({ length: 25 }, (_, i) => req(200 - i, "draft")),
 ];
 
-const numbers = (items: Array<{ number: number }>) =>
+const numbers = (items: Array<{ number: number | null }>) =>
   items.map((i) => i.number);
 
 Deno.test("AC1: the first 5 open requests, furthest along, lowest first", async () => {
@@ -229,7 +229,7 @@ Deno.test("a failed or unreadable query is an error", async () => {
     { code: 0, stdout: "{}", stderr: "" },
     {
       code: 0,
-      stdout: '{"results":[{"status":"agreed","title":"x"}]}',
+      stdout: '{"results":[{"number":"1","status":"agreed","title":"x"}]}',
       stderr: "",
     },
     { code: 0, stdout: '{"results":[{"number":1,"title":"x"}]}', stderr: "" },
@@ -320,4 +320,50 @@ Deno.test("every recipe shows the whole text and the agreed empty answer", async
     assertStringIncludes(text, "modelIdOrName: capture-next-model");
     assertStringIncludes(text, "methodName: run");
   }
+});
+
+Deno.test("AC1: a request Capture has not numbered yet is shown, not an error", async () => {
+  const records = [
+    { status: "agreed", title: "Imported", createdAt: "2026-11-02T00:00:00Z" },
+    req(4, "agreed"),
+    {
+      number: null,
+      status: "agreed",
+      title: "Older import",
+      createdAt: "2026-11-01T00:00:00Z",
+    },
+    req(2, "draft"),
+  ];
+  const result = await written(records, { ...DEFAULTS, all: "all" });
+  assertEquals(result.items, [
+    { number: 4, status: "agreed", title: "Request 4" },
+    { number: null, status: "agreed", title: "Older import" },
+    { number: null, status: "agreed", title: "Imported" },
+    { number: 2, status: "draft", title: "Request 2" },
+  ]);
+  assertEquals(
+    result.text,
+    [
+      "#4 agreed Request 4",
+      "(no number yet) agreed Older import",
+      "(no number yet) agreed Imported",
+      "#2 draft Request 2",
+    ].join("\n"),
+  );
+});
+
+Deno.test("both commands share one deadline, inside the router's 10 s", async () => {
+  const signals: Array<AbortSignal | undefined> = [];
+  const swamp: Swamp = (args, signal) => {
+    signals.push(signal);
+    return Promise.resolve({
+      code: 0,
+      stdout: args[0] === "data" ? '{"results":[]}' : "{}",
+      stderr: "",
+    });
+  };
+  await run(DEFAULTS, SETTINGS, swamp);
+  assertEquals(signals.length, 2);
+  assertEquals(signals[0] instanceof AbortSignal, true);
+  assertEquals(signals[0] === signals[1], true);
 });
